@@ -1,7 +1,7 @@
 ﻿﻿using WebGoatCore.Models;
 using System;
 using System.Linq;
-
+using WebGoatCore.Models.Domain_Primitive;
 namespace WebGoatCore.Data
 {
     public class CustomerRepository
@@ -30,9 +30,9 @@ namespace WebGoatCore.Data
         }
 
         //TODO: Add try/catch logic
-        public string CreateCustomer(string companyName, string contactName, string? address, string? city, string? region, string? postalCode, string? country)
+        public string CreateCustomer(CompanyName companyName, string contactName, string? address, string? city, string? region, string? postalCode, string? country)
         {
-            var customerId = GenerateCustomerId(companyName);
+            var customerId = GenerateCustomerId(companyName.ToString());
             var customer = new Customer()
             {
                 CompanyName = companyName,

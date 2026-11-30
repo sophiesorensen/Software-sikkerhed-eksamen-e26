@@ -35,12 +35,20 @@ namespace WebGoatCore.Models.Domain_Primitive
             }
 
             // Lexical validation
-            if (!Regex.IsMatch(companyName, @"^A[\p{L}\p{N} &.,'()-]+\z"))
+            if (!Regex.IsMatch(companyName, @"\A[a-zA-ZæøåÆØÅ0-9 /'%&.]+\z"))
             {
                 throw new ArgumentException(
                     "Company name contains invalid characters.");
             }
 
+            return companyName;
+        }
+
+        // Returns the validated company name as a string without allowing
+        // the underlying value to be modified, preserving immutability.
+        // Provides read-only access to the validated company name
+        public override string ToString()
+        {
             return companyName;
         }
     }

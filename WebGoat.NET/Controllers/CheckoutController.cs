@@ -65,7 +65,7 @@ namespace WebGoatCore.Controllers
                 _model.ExpirationMonth = creditCard.Expiry.Month;
                 _model.ExpirationYear = creditCard.Expiry.Year;
 
-                _model.ShipTarget = customer.CompanyName;
+                _model.ShipTarget = customer.CompanyName.ToString();
                 _model.Address = customer.Address ?? string.Empty;
                 _model.City = customer.City ?? string.Empty;
                 _model.Region = customer.Region ?? string.Empty;

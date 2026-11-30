@@ -10,7 +10,7 @@ namespace WebGoatCore.ViewModels
         public string? CompanyName { get; set; }
 
         [StringLength(50, MinimumLength = 3)]
-        [RegularExpression(@"^[a-zA-ZæøåÆØÅ0-9_]+$")]
+        [RegularExpression(@"^[a-zA-ZæøåÆØÅ0-9_ -]+$")]
         [Display(Name = "Contact Title")]
         public string? ContactTitle { get; set; }
 
