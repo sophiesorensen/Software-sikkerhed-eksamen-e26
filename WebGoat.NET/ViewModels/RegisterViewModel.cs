@@ -5,8 +5,8 @@ namespace WebGoatCore.ViewModels
 {
     public class RegisterViewModel
     {
-        [StringLength(50, MinimumLength = 3, ErrorMessage = "Brugernavn must be between 3 and 50 characters.")]
-        [RegularExpression(@"^[a-zA-ZæøåÆØÅ0-9_]+$", ErrorMessage = "Brugernavn can only contain letters, numbers, and underscores." )]
+        [StringLength(50, MinimumLength = 3, ErrorMessage = "User name must be between 3 and 50 characters.")]
+        [RegularExpression(@"^[a-zA-ZæøåÆØÅ0-9_]+$", ErrorMessage = "User name can only contain letters, numbers, and underscores." )]
         [Display(Name = "User Name")]
         [Required(ErrorMessage = "Please enter your user name")]
         public string Username { get; set; }
