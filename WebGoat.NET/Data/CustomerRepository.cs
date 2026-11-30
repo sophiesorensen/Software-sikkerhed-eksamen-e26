@@ -32,11 +32,13 @@ namespace WebGoatCore.Data
         //TODO: Add try/catch logic
         public string CreateCustomer(CompanyName companyName, string contactName, string? address, string? city, string? region, string? postalCode, string? country)
         {
-            var customerId = GenerateCustomerId(companyName.ToString());
-            var customer = new Customer()
+            // Create a Customer entity using its explicit constructor.
+            // The constructor enforces the domain invariant that
+            // a Customer must have a valid CompanyName object.
+            var customer = new Customer(companyName)
+            
             {
-                CompanyName = companyName,
-                CustomerId = customerId,
+
                 ContactName = contactName,
                 Address = address,
                 City = city,
@@ -44,7 +46,16 @@ namespace WebGoatCore.Data
                 PostalCode = postalCode,
                 Country = country
             };
+            // Generate the customer ID using the validated company name.
+            var customerId = GenerateCustomerId(customer.CompanyName.ToString());
+
+            // Assign the generated customer ID to the Customer entity.
+            customer.CustomerId = customerId;
+
+            // Add the Customer entity to the database context.
             _context.Customers.Add(customer);
+
+            // Persist the Customer entity in the database.
             _context.SaveChanges();
             return customerId;
         }

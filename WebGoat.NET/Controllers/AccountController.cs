@@ -83,79 +83,79 @@ namespace WebGoatCore.Controllers
             return View(new RegisterViewModel());
         }
 
-       [HttpPost]
-[AllowAnonymous]
-public async Task<IActionResult> Register(RegisterViewModel model)
-{
-    // Check whether model binding and Data Annotation validation succeeded.
-    if (ModelState.IsValid)
-    {
-        // Declare a variable for the CompanyName Domain Primitive.
-        CompanyName companyName;
-
-        try
+        [HttpPost]
+        [AllowAnonymous]
+        public async Task<IActionResult> Register(RegisterViewModel model)
         {
-            // Convert the raw string from the ViewModel into a Domain Primitive.
-            // The constructor enforces the domain validation rules.
-            // Invalid input throws an exception immediately (Fail Fast).
-            companyName = new CompanyName(model.CompanyName);
-        }
-        catch (ArgumentException ex)
-        {
-            // Handle validation exceptions thrown by the Domain Primitive.
-            // Associate the error message with the CompanyName field.
-            ModelState.AddModelError(nameof(model.CompanyName), ex.Message);
+            // Check whether model binding and Data Annotation validation succeeded.
+            if (ModelState.IsValid)
+            {
+                // Declare a variable for the CompanyName Domain Primitive.
+                CompanyName companyName;
 
-            // Stop execution before creating the user account.
+                try
+                {
+                    // Convert the raw string from the ViewModel into a Domain Primitive.
+                    // The constructor enforces the domain validation rules.
+                    // Invalid input throws an exception immediately (Fail Fast).
+                    companyName = new CompanyName(model.CompanyName);
+                }
+                catch (ArgumentException ex)
+                {
+                    // Handle validation exceptions thrown by the Domain Primitive.
+                    // Associate the error message with the CompanyName field.
+                    ModelState.AddModelError(nameof(model.CompanyName), ex.Message);
+
+                    // Stop execution before creating the user account.
+                    return View(model);
+                }
+
+                var user = new IdentityUser(model.Username)
+                {
+                    Email = model.Email
+                };
+
+                var result = await _userManager.CreateAsync(user, model.Password);
+
+                if (result.Succeeded)
+                {
+                    // Pass the already validated Domain Primitive to the repository
+                    // instead of passing the raw string from the ViewModel.
+                    _customerRepository.CreateCustomer(
+                        companyName,
+                        model.Username,
+                        model.Address,
+                        model.City,
+                        model.Region,
+                        model.PostalCode,
+                        model.Country);
+
+                    await _signInManager.SignInAsync(user, isPersistent: false);
+                    return RedirectToAction("Index", "Home");
+                }
+
+                foreach (var error in result.Errors)
+                {
+                    ModelState.AddModelError(string.Empty, error.Description);
+                }
+            }
+
             return View(model);
         }
 
-        var user = new IdentityUser(model.Username)
+        public IActionResult MyAccount() => View();
+
+        public IActionResult ViewAccountInfo()
         {
-            Email = model.Email
-        };
+            var customer = _customerRepository.GetCustomerByUsername(_userManager.GetUserName(User));
 
-        var result = await _userManager.CreateAsync(user, model.Password);
+            if (customer == null)
+            {
+                ModelState.AddModelError(string.Empty, "We don't recognize your customer Id. Please log in and try again.");
+            }
 
-        if (result.Succeeded)
-        {
-            // Pass the already validated Domain Primitive to the repository
-            // instead of passing the raw string from the ViewModel.
-            _customerRepository.CreateCustomer(
-                companyName,
-                model.Username,
-                model.Address,
-                model.City,
-                model.Region,
-                model.PostalCode,
-                model.Country);
-
-            await _signInManager.SignInAsync(user, isPersistent: false);
-            return RedirectToAction("Index", "Home");
+            return View(customer);
         }
-
-        foreach (var error in result.Errors)
-        {
-            ModelState.AddModelError(string.Empty, error.Description);
-        }
-    }
-
-    return View(model);
-}
-
-public IActionResult MyAccount() => View();
-
-public IActionResult ViewAccountInfo()
-{
-    var customer = _customerRepository.GetCustomerByUsername(_userManager.GetUserName(User));
-
-    if (customer == null)
-    {
-        ModelState.AddModelError(string.Empty, "We don't recognize your customer Id. Please log in and try again.");
-    }
-
-    return View(customer);
-}
         [HttpGet]
         public IActionResult ChangeAccountInfo()
         {
@@ -185,69 +185,72 @@ public IActionResult ViewAccountInfo()
             var customer = _customerRepository.GetCustomerByUsername(
               _userManager.GetUserName(User));
 
-         // Check whether the customer exists before attempting to update their information
-             if (customer == null)
-        {
-            // Add a general error message to ModelState
-            ModelState.AddModelError(string.Empty,
-            "We don't recognize your customer Id. Please log in and try again.");
+            // Check whether the customer exists before attempting to update their information
+            if (customer == null)
+            {
+                // Add a general error message to ModelState
+                ModelState.AddModelError(string.Empty,
+                "We don't recognize your customer Id. Please log in and try again.");
 
-            // Stop execution and return the ViewModel to the view
-            return View(model);
-        }
+                // Stop execution and return the ViewModel to the view
+                return View(model);
+            }
 
-         // Check whether model binding and ViewModel validation were successful.
-        // This includes validation rules defined through Data Annotations.
+            // Check whether model binding and ViewModel validation were successful.
+            // This includes validation rules defined through Data Annotations.
             if (ModelState.IsValid)
-    {
-            try
-        {
-            // Convert the user input from a string into a CompanyName Domain Primitive.
-            // The constructor calls the Validate method to enforce the domain rules.
-            // If the input is invalid, an exception is thrown immediately (Fail Fast).
-            // The Customer entity is only assigned the new value if validation succeeds.
-            customer.CompanyName = new CompanyName(model.CompanyName!);
-        }
-            catch (ArgumentException ex)
-        {
-            // Handle validation exceptions thrown by the Domain Primitive.
-            // This also handles ArgumentNullException, which inherits
-            // from ArgumentException.
+            {
+                try
+                {
+                    // Convert the user input from a string into a CompanyName Domain Primitive.
+                    // The constructor calls the Validate method to enforce the domain rules.
+                    // If the input is invalid, an exception is thrown immediately (Fail Fast).
 
-            // Associate the validation error with the CompanyName field
-            // so the error message can be displayed to the user in the view.
-            ModelState.AddModelError(nameof(model.CompanyName), ex.Message);
+                    // Encapsulation: Prevents direct modification of the CompanyName property.
+                    // Controlled State Change: Updates the company name through the entity's
+                    // ChangeCompanyName method only after successful validation.
+                    customer.ChangeCompanyName(new CompanyName(model.CompanyName!));
+                }
+                catch (ArgumentException ex)
+                {
+                    // Handle validation exceptions thrown by the Domain Primitive.
+                    // This also handles ArgumentNullException, which inherits
+                    // from ArgumentException.
 
-            // Stop execution and return the ViewModel to the view.
-            // This prevents invalid data from being saved to the database.
+                    // Associate the validation error with the CompanyName field
+                    // so the error message can be displayed to the user in the view.
+                    ModelState.AddModelError(nameof(model.CompanyName), ex.Message);
+
+                    // Stop execution and return the ViewModel to the view.
+                    // This prevents invalid data from being saved to the database.
+                    return View(model);
+                }
+
+                // Update the remaining customer properties.
+                // The null-coalescing operator (??) preserves the existing value
+                // if the corresponding value in the ViewModel is null.
+                customer.ContactTitle = model.ContactTitle ?? customer.ContactTitle;
+                customer.Address = model.Address ?? customer.Address;
+                customer.City = model.City ?? customer.City;
+                customer.Region = model.Region ?? customer.Region;
+                customer.PostalCode = model.PostalCode ?? customer.PostalCode;
+                customer.Country = model.Country ?? customer.Country;
+
+                // Save the updated Customer entity through the repository.
+                // This is only reached if both ViewModel validation and
+                // CompanyName domain validation have succeeded.
+                _customerRepository.SaveCustomer(customer);
+
+                // Indicate that the customer information was successfully updated.
+                // The view can use this property to display a confirmation message.
+                model.UpdatedSucessfully = true;
+            }
+
+            // Return the ViewModel to the view.
+            // If validation failed, the view can display the validation errors.
+            // Otherwise, the view can display a successful update confirmation.
             return View(model);
         }
-
-        // Update the remaining customer properties.
-        // The null-coalescing operator (??) preserves the existing value
-        // if the corresponding value in the ViewModel is null.
-        customer.ContactTitle = model.ContactTitle ?? customer.ContactTitle;
-        customer.Address = model.Address ?? customer.Address;
-        customer.City = model.City ?? customer.City;
-        customer.Region = model.Region ?? customer.Region;
-        customer.PostalCode = model.PostalCode ?? customer.PostalCode;
-        customer.Country = model.Country ?? customer.Country;
-
-        // Save the updated Customer entity through the repository.
-        // This is only reached if both ViewModel validation and
-        // CompanyName domain validation have succeeded.
-        _customerRepository.SaveCustomer(customer);
-
-        // Indicate that the customer information was successfully updated.
-        // The view can use this property to display a confirmation message.
-        model.UpdatedSucessfully = true;
-    }
-
-    // Return the ViewModel to the view.
-    // If validation failed, the view can display the validation errors.
-    // Otherwise, the view can display a successful update confirmation.
-    return View(model);
-}
 
         [HttpGet]
         public IActionResult ChangePassword() => View(new ChangePasswordViewModel());
@@ -285,7 +288,7 @@ public IActionResult ViewAccountInfo()
         [HttpPost]
         public async Task<IActionResult> AddUserTemp(AddUserTempViewModel model)
         {
-            if(!model.IsIssuerAdmin)
+            if (!model.IsIssuerAdmin)
             {
                 return RedirectToAction("Login");
             }
