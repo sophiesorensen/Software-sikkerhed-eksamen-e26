@@ -5,13 +5,13 @@ namespace WebGoatCore.ViewModels
 {
     public class RegisterViewModel
     {
-        [StringLength(50, MinimumLength = 3, ErrorMessage = "Brugernavn skal være mellem 3 og 50 tegn.")]
-        [RegularExpression(@"^[a-zA-ZæøåÆØÅ0-9_]+$", ErrorMessage = "Brugernavn må kun indeholde bogstaver, tal og understregning." )]
+        [StringLength(50, MinimumLength = 3, ErrorMessage = "Brugernavn must be between 3 and 50 characters.")]
+        [RegularExpression(@"^[a-zA-ZæøåÆØÅ0-9_]+$", ErrorMessage = "Brugernavn can only contain letters, numbers, and underscores." )]
         [Display(Name = "User Name")]
         [Required(ErrorMessage = "Please enter your user name")]
         public string Username { get; set; }
 
-        [StringLength(254, MinimumLength = 5, ErrorMessage = "E-mail skal være mellem 5 og 254 tegn.")]
+        [StringLength(254, MinimumLength = 5, ErrorMessage = "E-mail must be between 5 and 254 characters.")]
         [Display(Name = "E-mail")]
         [Required(ErrorMessage = "Please enter your company email")]
         [DataType(DataType.EmailAddress)]
