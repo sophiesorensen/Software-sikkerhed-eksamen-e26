@@ -7,6 +7,7 @@ using Microsoft.Data.Sqlite;
 using System.IO;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
+using WebGoatCore.Models.Domain_Primitive;
 
 namespace WebGoatCore.Data
 {
@@ -18,7 +19,7 @@ namespace WebGoatCore.Data
             var builder = new SqliteConnectionStringBuilder();
             builder.DataSource = Path.Combine(execDirectory, "NORTHWND.sqlite");
             ConnString = builder.ConnectionString;
-            if(string.IsNullOrEmpty(ConnString))
+            if (string.IsNullOrEmpty(ConnString))
             {
                 throw new WebGoatCore.Exceptions.WebGoatStartupException("Cannot compute connection string to connect database!");
             }
@@ -54,6 +55,22 @@ namespace WebGoatCore.Data
         {
             base.OnModelCreating(modelBuilder);
             modelBuilder.Entity<OrderDetail>().HasKey(a => new { a.ProductId, a.OrderId });
+
+            // Configure EF Core to treat CompanyName as a property
+            // rather than as a separate entity.
+            modelBuilder.Entity<Customer>()
+                .Property(customer => customer.CompanyName)
+                .HasConversion(
+
+                    // Convert the CompanyName Domain Primitive into a string
+                    // when saving the value to the SQLite database.
+                    companyName => companyName.ToString(),
+
+                    // Convert the string retrieved from the database
+                    // into a CompanyName Domain Primitive.
+                    // The constructor enforces the domain validation rules.
+                    value => new CompanyName(value)
+                );
         }
 
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
