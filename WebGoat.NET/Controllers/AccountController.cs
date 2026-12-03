@@ -17,12 +17,16 @@ namespace WebGoatCore.Controllers
         private readonly SignInManager<IdentityUser> _signInManager;
         private readonly CustomerRepository _customerRepository;
 
+
         public AccountController(UserManager<IdentityUser> userManager, SignInManager<IdentityUser> signInManager, CustomerRepository customerRepository)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _customerRepository = customerRepository;
+
         }
+
+
 
         [HttpGet]
         [AllowAnonymous]
@@ -118,12 +122,13 @@ namespace WebGoatCore.Controllers
                 var result = await _userManager.CreateAsync(user, model.Password);
 
                 if (result.Succeeded)
+
                 {
-                    // Pass the already validated Domain Primitive to the repository
-                    // instead of passing the raw string from the ViewModel.
+                    // The repository generates the ID and constructs the immutable Customer.
                     _customerRepository.CreateCustomer(
                         companyName,
                         model.Username,
+                        null,
                         model.Address,
                         model.City,
                         model.Region,
@@ -200,16 +205,39 @@ namespace WebGoatCore.Controllers
             // This includes validation rules defined through Data Annotations.
             if (ModelState.IsValid)
             {
+                // Declare the variable outside the try block because the newly
+                // created Customer must also be available when it is saved below.
+                // No object is created by this declaration yet.
+                Customer updatedCustomer;
+
                 try
                 {
-                    // Convert the user input from a string into a CompanyName Domain Primitive.
-                    // The constructor calls the Validate method to enforce the domain rules.
-                    // If the input is invalid, an exception is thrown immediately (Fail Fast).
+                    // Convert the submitted company name from a string into a
+                    // validated CompanyName Domain Primitive. Its constructor
+                    // enforces the company-name rules and throws if the value is invalid.
 
-                    // Encapsulation: Prevents direct modification of the CompanyName property.
-                    // Controlled State Change: Updates the company name through the entity's
-                    // ChangeCompanyName method only after successful validation.
-                    customer.ChangeCompanyName(new CompanyName(model.CompanyName!));
+                    // Create a new immutable Customer instead of changing the existing
+                    // Customer object. The original object remains unchanged.
+                    updatedCustomer = new Customer(
+                        // Preserve the existing ID so the repository updates the
+                        // same database row rather than creating a second customer.
+                        customer.CustomerId,
+                        // Use the newly validated company name.
+                        new CompanyName(model.CompanyName!),
+                        // Keep values that cannot be changed through this form.
+                        customer.ContactName,
+                        // Use the submitted value when present; otherwise preserve
+                        // the value from the existing customer.
+                        model.ContactTitle ?? customer.ContactTitle,
+                        model.Address ?? customer.Address,
+                        model.City ?? customer.City,
+                        model.Region ?? customer.Region,
+                        model.PostalCode ?? customer.PostalCode,
+                        model.Country ?? customer.Country,
+                        // Preserve the existing phone and fax values because this
+                        // action does not edit them.
+                        customer.Phone,
+                        customer.Fax);
                 }
                 catch (ArgumentException ex)
                 {
@@ -226,20 +254,10 @@ namespace WebGoatCore.Controllers
                     return View(model);
                 }
 
-                // Update the remaining customer properties.
-                // The null-coalescing operator (??) preserves the existing value
-                // if the corresponding value in the ViewModel is null.
-                customer.ContactTitle = model.ContactTitle ?? customer.ContactTitle;
-                customer.Address = model.Address ?? customer.Address;
-                customer.City = model.City ?? customer.City;
-                customer.Region = model.Region ?? customer.Region;
-                customer.PostalCode = model.PostalCode ?? customer.PostalCode;
-                customer.Country = model.Country ?? customer.Country;
-
-                // Save the updated Customer entity through the repository.
-                // This is only reached if both ViewModel validation and
-                // CompanyName domain validation have succeeded.
-                _customerRepository.SaveCustomer(customer);
+                // Save the new Customer instance through the repository.
+                // The original instance was not modified. This line is reached
+                // only after both ViewModel and CompanyName validation succeeded.
+                _customerRepository.SaveCustomer(updatedCustomer);
 
                 // Indicate that the customer information was successfully updated.
                 // The view can use this property to display a confirmation message.

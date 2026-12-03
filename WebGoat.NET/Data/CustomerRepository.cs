@@ -1,6 +1,7 @@
 ﻿﻿using WebGoatCore.Models;
 using System;
 using System.Linq;
+using Microsoft.EntityFrameworkCore;
 using WebGoatCore.Models.Domain_Primitive;
 namespace WebGoatCore.Data
 {
@@ -15,7 +16,9 @@ namespace WebGoatCore.Data
 
         public Customer? GetCustomerByUsername(string username)
         {
-            return _context.Customers.FirstOrDefault(c => c.ContactName == username);
+            return _context.Customers
+                .AsNoTracking()
+                .FirstOrDefault(c => c.ContactName == username);
         }
 
         public Customer GetCustomerByCustomerId(string customerId)
@@ -30,27 +33,30 @@ namespace WebGoatCore.Data
         }
 
         //TODO: Add try/catch logic
-        public string CreateCustomer(CompanyName companyName, string contactName, string? address, string? city, string? region, string? postalCode, string? country)
+        public string CreateCustomer(
+            CompanyName companyName,
+            string contactName,
+            string? contactTitle,
+            string? address,
+            string? city,
+            string? region,
+            string? postalCode,
+            string? country)
         {
-            // Create a Customer entity using its explicit constructor.
-            // The constructor enforces the domain invariant that
-            // a Customer must have a valid CompanyName object.
-            var customer = new Customer(companyName)
-            
-            {
-
-                ContactName = contactName,
-                Address = address,
-                City = city,
-                Region = region,
-                PostalCode = postalCode,
-                Country = country
-            };
             // Generate the customer ID using the validated company name.
-            var customerId = GenerateCustomerId(customer.CompanyName.ToString());
+            var customerId = GenerateCustomerId(companyName.ToString());
 
-            // Assign the generated customer ID to the Customer entity.
-            customer.CustomerId = customerId;
+            // Construct the immutable Customer only after its ID has been generated.
+            var customer = new Customer(
+                customerId,
+                companyName,
+                contactName,
+                contactTitle,
+                address,
+                city,
+                region,
+                postalCode,
+                country);
 
             // Add the Customer entity to the database context.
             _context.Customers.Add(customer);

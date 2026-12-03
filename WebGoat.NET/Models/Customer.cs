@@ -6,24 +6,48 @@ namespace WebGoatCore.Models
 {
     public class Customer
     {
-        public string CustomerId { get; set; }
+        public string CustomerId { get; private set; }
 
-        // Encapsulation: Prevents direct modification of CompanyName
-        // from outside the Customer entity.
+        // The private setters prevent controllers and other application classes
+        // from changing the Customer after it has been constructed. This gives
+        // the Customer immutable behavior from the application's perspective.
         public CompanyName CompanyName { get; private set; }
-        public string ContactName { get; set; }
-        public string? ContactTitle { get; set; }
-        public string? Address { get; set; }
-        public string? City { get; set; }
-        public string? Region { get; set; }
-        public string? PostalCode { get; set; }
-        public string? Country { get; set; }
-        public string? Phone { get; set; }
-        public string? Fax { get; set; }
+        public string ContactName { get; private set; }
+        public string? ContactTitle { get; private set; }
+        public string? Address { get; private set; }
+        public string? City { get; private set; }
+        public string? Region { get; private set; }
+        public string? PostalCode { get; private set; }
+        public string? Country { get; private set; }
+        public string? Phone { get; private set; }
+        public string? Fax { get; private set; }
+
+        // EF Core uses this constructor when loading a Customer from the database.
+        // It is protected so EF Core's generated proxy can access it, but normal
+        // application code cannot create an empty Customer.
+        //
+        // Because the setters are private, EF Core can populate the object
+        // internally, while controllers and other application classes cannot
+        // change its values. Therefore, the class is immutable to application
+        // code, although EF Core can still set values during database loading.
+        protected Customer()
+        {
+        }
 
         // Explicit Construction: Requires a validated CompanyName
         // Domain Primitive when creating a Customer entity.
-        public Customer(CompanyName companyName)
+        public Customer(
+            string customerId,
+            CompanyName companyName,
+            string contactName,
+            string? contactTitle,
+            string? address,
+            string? city,
+            string? region,
+            string? postalCode,
+            string? country,
+            string? phone = null,
+            string? fax = null)
         {
             // Null validation: Checks whether the Domain Primitive
             // object itself is null, rather than its underlying string.
@@ -39,29 +63,17 @@ namespace WebGoatCore.Models
             }
 
             // Assign the validated Domain Primitive to the entity.
+            CustomerId = customerId ?? throw new ArgumentNullException(nameof(customerId));
             CompanyName = companyName;
-        }
-
-        // Controlled State Change: Provides a controlled way
-        // to modify the company name after the entity has been created.
-        public void ChangeCompanyName(CompanyName companyName)
-        {
-            // Null validation: Ensures that the new Domain Primitive
-            // object is not null.
-
-            // Fail Fast: Rejects the invalid argument before
-            // modifying the current state of the entity.
-
-            // Domain Invariant: Ensures that the Customer continues
-            // to have a valid company name after the modification.
-            if (companyName == null)
-            {
-                throw new ArgumentNullException(nameof(companyName));
-            }
-
-            // Update the company name only after successful validation.
-            // This preserves the Always-valid state of CompanyName.
-            CompanyName = companyName;
+            ContactName = contactName;
+            ContactTitle = contactTitle;
+            Address = address;
+            City = city;
+            Region = region;
+            PostalCode = postalCode;
+            Country = country;
+            Phone = phone;
+            Fax = fax;
         }
     }
 }
