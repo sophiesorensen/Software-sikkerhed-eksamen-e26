@@ -4,6 +4,7 @@ namespace WebGoatCore.ViewModels
 {
     public class ChangeAccountInfoViewModel
     {
+        [Required]
         [StringLength(50, MinimumLength = 2, ErrorMessage = "Company name must be between 2 and 50 characters.")]
         [RegularExpression(@"^[a-zA-ZæøåÆØÅ0-9 /'%&.]+$", ErrorMessage = "Company name can only contain letters, numbers, spaces, and the following characters: /'%&.")]
         [Display(Name = "Company Name")]

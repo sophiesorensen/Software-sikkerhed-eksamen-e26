@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
 using WebGoatCore.ViewModels;
-using Microsoft.AspNetCore.Diagnostics;
+
 
 namespace WebGoatCore.Controllers
 {
@@ -30,14 +30,21 @@ namespace WebGoatCore.Controllers
         [Authorize(Roles = "Admin")]
         public IActionResult Admin() => View();
 
-        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+        // Prevent the error response from being cached.
+        [ResponseCache(Duration = 0,
+            Location = ResponseCacheLocation.None,
+            NoStore = true)]
         public IActionResult Error()
         {
+            // Return a generic error view without exposing
+            // internal exception details to the user.
             return View(new ErrorViewModel
             {
-                RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier,
-                ExceptionInfo = HttpContext.Features.Get<IExceptionHandlerPathFeature>(),
+                // Provide a request identifier for troubleshooting.
+                RequestId = Activity.Current?.Id
+                    ?? HttpContext.TraceIdentifier
             });
         }
+        
     }
 }

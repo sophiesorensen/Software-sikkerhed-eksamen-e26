@@ -44,11 +44,11 @@ namespace WebGoatCore
         {
             string? entryDir = null;
             string? entryLocation = Assembly.GetEntryAssembly()?.Location;
-            if(!string.IsNullOrEmpty(entryLocation))
+            if (!string.IsNullOrEmpty(entryLocation))
             {
                 entryDir = Path.GetDirectoryName(entryLocation);
             }
-            if(!string.IsNullOrEmpty(entryDir))
+            if (!string.IsNullOrEmpty(entryDir))
             {
                 return entryDir;
             }
@@ -126,9 +126,20 @@ namespace WebGoatCore
 
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
         {
-           
-            app.UseDeveloperExceptionPage();
-            
+
+            // Global exception handling.
+            if (env.IsDevelopment())
+            {
+                // Display detailed exception information during development.
+                app.UseDeveloperExceptionPage();
+            }
+            else
+            {
+                // Handle unhandled exceptions centrally and prevent
+                // disclosure of internal exception details.
+                app.UseExceptionHandler("/Home/Error");
+            }
+
             app.UseStatusCodePagesWithRedirects($"/{StatusCodeController.NAME}?code={{0}}");
 
             app.UseStaticFiles();
@@ -147,7 +158,7 @@ namespace WebGoatCore
                     pattern: "{controller=Home}/{action=Index}");
             });
         }
-        
+
         public int startupNotUsed(int a, int b) // Function added to generate same FA Violation
         {
             var c = 1;
